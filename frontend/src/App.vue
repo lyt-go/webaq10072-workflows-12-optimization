@@ -1,5 +1,6 @@
 <template>
-  <div class="app-shell">
+  <RouterView v-if="isBare" />
+  <div v-else class="app-shell">
     <aside class="app-side">
       <h1 class="app-title">注入过滤管理台</h1>
       <nav class="nav-list">
@@ -25,7 +26,13 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { downloadAllJson, downloadCrossModuleCsv, batchResetAll, generateCrossModuleReport } from '@/api/local-service'
+import { resetHandoverLedger } from '@/handover/ledger'
+
+const route = useRoute()
+// 张贴稿打印页使用无导航的裸布局，保证打印/PDF 中不出现目录导航或其他公告。
+const isBare = computed(() => route.meta.bare === true)
 
 const reportSummary = ref('')
 const metaInfo = computed(() => reportSummary.value)
@@ -39,7 +46,13 @@ onMounted(() => {
 
 function downloadFullReport() { try { downloadAllJson() } catch { /* noop */ } }
 function downloadCrossModule() { try { downloadCrossModuleCsv() } catch { /* noop */ } }
-function resetAll() { if (confirm('确定要重置全部模块数据为初始示例吗？')) { batchResetAll(); location.reload() } }
+function resetAll() {
+  if (confirm('确定要重置全部数据为初始示例吗？')) {
+    batchResetAll()
+    try { resetHandoverLedger() } catch { /* noop */ }
+    location.reload()
+  }
+}
 
 const navItems = [{ label: "运营概览", path: "/" }, { label: "过滤规则", path: "/filter" }, { label: "白名单项", path: "/whitelist" }, { label: "净化记录", path: "/sanitize" }, { label: "转义规则", path: "/escape" }, { label: "事件属性", path: "/event2" }, { label: "URL解析", path: "/url" }, { label: "DOM携带", path: "/dompur" }, { label: "样式注入", path: "/style" }, { label: "SVG审查", path: "/svg" }, { label: "MathML审查", path: "/mathml" }, { label: "DOM变更", path: "/mutation" }, { label: "模板注入", path: "/template" }, { label: "属性检查", path: "/attr" }, { label: "注释审查", path: "/comment" }, { label: "JSONP检查", path: "/jsonp" }, { label: "盲注检测", path: "/blind" }, { label: "风险评分", path: "/score" }, { label: "批量审核", path: "/batch" }, { label: "交接材料", path: "/handover/materials" }, { label: "接班办理", path: "/handover/desk" }, { label: "发布目录", path: "/handover/published" }, { label: "交接核对", path: "/handover/audit" }, { label: "回执复核", path: "/handover/review" }]
 </script>
